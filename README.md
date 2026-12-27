@@ -54,7 +54,7 @@ make up
 ```
 
 Production — [rlonrails.com](https://rlonrails.com), tracks the newest stable
-`v*` tag
+`v*` tag on `main`
 ```sh
 make deploy
 ```
