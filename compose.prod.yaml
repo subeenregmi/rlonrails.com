@@ -2,7 +2,6 @@ services:
   rlonrails:
     build:
       context: .
-    command: ["npm", "run", "start"]
     restart: always
     networks:
       - rlonrails

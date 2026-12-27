@@ -11,5 +11,4 @@ services:
       context: .
     ports:
       - "8091:3000"
-    command: ["npm", "run", "start"]
     restart: always
