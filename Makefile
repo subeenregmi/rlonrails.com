@@ -10,10 +10,10 @@ up-attached:
 down:
 	@docker compose down
 
-# The homeserver's deploy key runs a fixed command, so `deploy` is the only
-# target a push or a release can reach. It moves production to the newest
-# release tag and then hands off to the development checkout beside it, which
-# is what lets one command serve both sites.
+# The homeserver looks for new versions itself and runs only `deploy`, for a
+# push and for a release. It moves production to the newest release tag and
+# then hands off to the development checkout beside it, which is what lets one
+# command serve both sites.
 DEV_CHECKOUT ?= ../dev.rlonrails.com
 
 deploy:
