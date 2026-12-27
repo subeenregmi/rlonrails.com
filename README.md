@@ -43,8 +43,8 @@ npm run lint:fix
 Biome lints and formats TypeScript, CSS and JSON against the strict rules in
 `biome.json`, including its Next.js, React and Tailwind checks. `lint:fix`
 applies safe fixes, sorts imports and Tailwind classes, and formats. Pull
-requests and deploys run `npm run lint:ci`, which fails on warnings, so `main`
-only deploys once the check passes.
+requests run `npm run lint:ci`, which fails on warnings, and `main` only
+accepts a pull request once the check passes.
 
 ## Deployment
 
@@ -68,7 +68,7 @@ Merging to `main` refreshes the development site. Publishing a release moves
 production to that tag; pre-releases (`v2.0.0-rc1`) are skipped, so production
 only ever lands on a stable one.
 
-Both events reach the homeserver through the same fixed SSH command, so
+The homeserver looks for both every 5 minutes and runs the same command, so
 `deploy` sets production and then hands off to the development checkout beside
 it (`DEV_CHECKOUT`, default `../dev.rlonrails.com`). The two targets reset
 their checkout to different refs, so they need separate clones — on the
