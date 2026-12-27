@@ -18,7 +18,7 @@ DEV_CHECKOUT ?= ../dev.rlonrails.com
 
 deploy:
 	git fetch origin --tags --force
-	@tag=$$(git tag -l 'v*' --sort=-v:refname | grep -v -- '-' | head -n1); \
+	@tag=$$(git tag -l 'v*' --merged origin/main --sort=-v:refname | grep -v -- '-' | head -n1); \
 	  test -n "$$tag" || { echo "no stable v* tag yet, leaving production as it is"; exit 0; }; \
 	  echo "production -> $$tag"; \
 	  git reset --hard "$$tag"; \
