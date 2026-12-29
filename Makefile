@@ -31,7 +31,7 @@ deploy-down:
 deploy-dev:
 	git fetch origin main
 	git reset --hard origin/main
-	@docker compose -f compose.dev.yaml up -d --build
+	@docker compose -f compose.dev.yaml up -d --build --remove-orphans
 
 deploy-dev-down:
 	@docker compose -f compose.dev.yaml down
