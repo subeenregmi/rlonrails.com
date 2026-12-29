@@ -44,11 +44,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         data-performance="true"
         strategy="afterInteractive"
       />
-      <Script
-        src="https://umami.subeenregmi.com/recorder.js"
-        data-website-id="d0c56b67-bb95-4bb3-ab32-4691377ead68"
-        strategy="lazyOnload"
-      />
     </html>
   );
 }
