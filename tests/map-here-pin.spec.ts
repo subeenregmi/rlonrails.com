@@ -1,9 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
+import { expectTestMapSettled, openTestMap, testStationCentre } from "./map-helpers";
 
 const pin = ".here-pin";
 // The station panel's width off a phone, from StationPanel's own class list.
 const PANEL_W = 380;
-const MOVING = /moving/;
 const SHOWN = /shown/;
 const ROTATION = /rotate\(([-\d.]+)deg\)/;
 
@@ -30,14 +30,10 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 14 });
   await page.mouse.up();
-  await expect(page.locator(".map-svg")).not.toHaveClass(MOVING, { timeout: 10_000 });
+  await expectTestMapSettled(page);
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator(".intro, .intro-lite")).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.locator(".map-svg")).not.toHaveClass(MOVING);
-});
+test.beforeEach(({ page }) => openTestMap(page));
 
 test("the pin raises when the marker leaves the screen and flies the camera back", async ({ page }) => {
   await expect(page.locator(pin)).not.toHaveClass(SHOWN);
@@ -56,7 +52,7 @@ test("the pin raises when the marker leaves the screen and flies the camera back
   // The flight starts on the next animation frame; an immediate "not moving"
   // assertion can pass before it has begun. Wait for the visible arrival.
   await expect.poll(async () => (await markerBox(page)).left).toBeGreaterThan(0);
-  await expect(page.locator(".map-svg")).not.toHaveClass(MOVING, { timeout: 10_000 });
+  await expectTestMapSettled(page);
   const back = await markerBox(page);
   expect(back.left).toBeGreaterThan(0);
   expect(back.right).toBeLessThan(width);
@@ -67,10 +63,7 @@ test.describe("beside the station panel", () => {
   test.use({ viewport: { width: 900, height: 800 } });
 
   test("a marker covered by the panel raises the pin at the panel's edge", async ({ page }) => {
-    const station = await page.locator('.station[data-id="p1-mc"] .hit').evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    });
+    const station = await testStationCentre(page, "p1-mc");
     await page.mouse.click(station.x, station.y);
     await expect(page.locator(".panel-open")).toHaveCount(1);
     await expect(page.locator(pin)).not.toHaveClass(SHOWN);

@@ -14,7 +14,7 @@ import { cx } from "./cx";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
-export const KIND_LABEL: Record<ResourceKind, string> = {
+const KIND_LABEL: Record<ResourceKind, string> = {
   paper: "Paper",
   chapter: "Chapter",
   book: "Book",

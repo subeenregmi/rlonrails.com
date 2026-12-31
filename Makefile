@@ -1,3 +1,5 @@
+.PHONY: build up up-attached down deploy deploy-down deploy-dev deploy-dev-down
+
 build:
 	@docker compose build
 

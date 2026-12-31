@@ -1,14 +1,12 @@
 import { CURRICULUM } from "./curriculum";
-import { emptyProgress, isValidProgress, type Progress, sanitizeProgress } from "./progress";
+import { emptyProgress, type Progress, parsedProgress } from "./progress";
 
-export const STORAGE_KEY = "rl-underground.progress";
+const STORAGE_KEY = "rl-underground.progress";
 
 function readStorage(): Progress {
   try {
-    const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return emptyProgress();
-    const parsed: unknown = JSON.parse(raw);
-    return isValidProgress(parsed) ? sanitizeProgress(CURRICULUM, parsed) : emptyProgress();
+    const saved = globalThis.localStorage.getItem(STORAGE_KEY);
+    return (saved && parsedProgress(CURRICULUM, saved)) || emptyProgress();
   } catch {
     return emptyProgress();
   }

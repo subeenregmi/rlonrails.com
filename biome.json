@@ -123,6 +123,7 @@
         },
         "rules": {
           "correctness": {
+            "noNodejsModules": "off",
             "noUnresolvedImports": "off"
           },
           "performance": {

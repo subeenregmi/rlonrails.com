@@ -1,6 +1,9 @@
 import type { Progress } from "./progress";
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
+
+/** Midnight at the start of this day, in UTC like every day on the calendar. */
+export const startOfDay = (date: Date) => Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 
 export const dayKey = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -14,7 +17,7 @@ export function readDays(progress: Progress): Record<string, number> {
   return days;
 }
 
-export function streaks(days: Record<string, number>, today = new Date()): { current: number; longest: number } {
+export function streaks(days: Record<string, number>): { current: number; longest: number } {
   const active = new Set(Object.keys(days).filter((key) => days[key] > 0));
   let longest = 0;
   for (const key of active) {
@@ -23,7 +26,7 @@ export function streaks(days: Record<string, number>, today = new Date()): { cur
     for (let t = Date.parse(key); active.has(dayKey(new Date(t))); t += DAY_MS) length++;
     longest = Math.max(longest, length);
   }
-  const start = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const start = startOfDay(new Date());
   let current = 0;
   for (
     let t = active.has(dayKey(new Date(start))) ? start : start - DAY_MS;

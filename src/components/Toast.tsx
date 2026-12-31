@@ -1,16 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { Line } from "@/lib/curriculum";
 import { cx } from "@/lib/cx";
 import { TFL_COLOURS, textOn } from "@/lib/tfl";
+import type { LineDone } from "./useProgress";
 
-export interface ToastMessage {
+export interface ToastMessage extends LineDone {
   key: number;
-  line: Line;
-  /** "route" when the stops your route asks for are done, "explored" when every station is read. */
-  kind: "route" | "explored";
-  remaining: number;
 }
 
 interface Shown {

@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { CURRICULUM, findLine, type Line, rideOrder } from "@/lib/curriculum";
-import { curriculumPath } from "@/lib/curriculum-routes";
+import { allStations, CURRICULUM, curriculumPath, rideOrder, stageLines } from "@/lib/curriculum";
 import { pageMetadata } from "@/lib/seo";
 import { TFL_COLOURS } from "@/lib/tfl";
 
@@ -11,7 +10,6 @@ export const metadata = pageMetadata(
 );
 
 export default function CurriculumPage() {
-  const stations = CURRICULUM.lines.flatMap((line) => line.stations);
   return (
     <>
       <header className="reader-intro">
@@ -23,8 +21,8 @@ export default function CurriculumPage() {
         </p>
       </header>
       <p>
-        {CURRICULUM.lines.length} topic lines connect {stations.length} stations of papers, courses and exercises. Each
-        station explains the idea, why it matters and what to read or build.
+        {CURRICULUM.lines.length} topic lines connect {allStations(CURRICULUM).length} stations of papers, courses and
+        exercises. Each station explains the idea, why it matters and what to read or build.
       </p>
       <section aria-label="How to use the roadmap" className="reader-overview">
         <h2>How to use the roadmap</h2>
@@ -51,16 +49,13 @@ export default function CurriculumPage() {
               <p>{stage.content}</p>
               <p className="text-ink-soft">Ready to move on: {stage.evidence}</p>
               <ul className="flex list-none flex-wrap gap-x-5 gap-y-2 pl-0">
-                {stage.lines
-                  .map((id) => findLine(CURRICULUM, id))
-                  .filter((line): line is Line => Boolean(line))
-                  .map((line) => (
-                    <li key={line.id}>
-                      <Link href={curriculumPath(line)} prefetch={false}>
-                        {line.name}
-                      </Link>
-                    </li>
-                  ))}
+                {stageLines(CURRICULUM, stage).map((line) => (
+                  <li key={line.id}>
+                    <Link href={curriculumPath(line)} prefetch={false}>
+                      {line.name}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </li>
           ))}

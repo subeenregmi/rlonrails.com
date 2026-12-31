@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { cx } from "@/lib/cx";
+import { useEscape } from "./useEscape";
 
 export interface DialogMessage {
   title: string;
@@ -11,21 +12,14 @@ export interface DialogMessage {
   onConfirm?: () => void;
 }
 
-export function Dialog({ dialog, onClose }: { dialog: DialogMessage | null; onClose: () => void }) {
+export function Dialog({ dialog, onClose }: { dialog: DialogMessage; onClose: () => void }) {
   const primaryRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-
+  useEscape(onClose);
   useEffect(() => {
-    if (!dialog) return;
     primaryRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [dialog, onClose]);
+  }, []);
 
-  if (!dialog) return null;
   const confirm = () => {
     dialog.onConfirm?.();
     onClose();

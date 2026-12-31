@@ -1,0 +1,155 @@
+import type { Line } from "../types.ts";
+
+export const imitationInverseRl: Line = {
+  id: "p6c",
+  slug: "imitation-inverse-rl",
+  name: "Imitation & inverse RL",
+  short: "Imitation",
+  phase: "Track 6C",
+  tfl: "bakerloo",
+  goal: "Learning from demonstrations and recovering rewards.",
+  problem:
+    "Reward is the input every method so far has taken for granted. Many tasks have no reward you can write down but do have demonstrations of the behaviour you want.",
+  approach:
+    "Behaviour cloning and its compounding error, DAgger's interactive fix, MaxEnt IRL for recovering a reward under which the expert is optimal, GAIL for matching the expert's occupancy measure without a reward, and AIRL for a reward that transfers.",
+  outcome:
+    "You can train a policy from demonstrations, explain why cloning drifts and how DAgger stops it, and recover a reward you can hand to an RL agent.",
+  track: true,
+  from: "p3-npg",
+  path: [
+    [2197, 1495],
+    [2470, 1495],
+    [2600, 1625],
+    [2900, 1625],
+    [3030, 1495],
+    [3250, 1495],
+    {
+      through: "p7-rliable",
+    },
+  ],
+  snap: [
+    [2380, 1495],
+    [2650, 1625],
+    [2850, 1625],
+    [3080, 1495],
+    [3180, 1495],
+  ],
+  pill: {
+    at: 0.5,
+    side: "above",
+  },
+  stations: [
+    {
+      id: "p6c-bc",
+      name: "Behaviour cloning",
+      title: "Behavior cloning (ALVINN)",
+      meta: "Pomerleau, 1988",
+      tag: "core",
+      idea: "Supervised action prediction.",
+      fwd: "Baseline for all imitation.",
+      outcome: "Explain compounding error in behaviour cloning and why DAgger fixes it.",
+      landmark: true,
+      resources: [
+        {
+          id: "p6c-bc:1",
+          kind: "paper",
+          label: "ALVINN (NeurIPS 1988)",
+          url: "https://proceedings.neurips.cc/paper/1988/hash/812b4ba287f5ee0bc9d43bbf5bbe87fb-Abstract.html",
+        },
+        {
+          id: "p6c-bc:2",
+          kind: "video",
+          label: "CS285 lecture 2: Imitation Learning (5 parts)",
+          url: "https://www.youtube.com/watch?v=tbLaFtYpWWU&list=PL_iWQOsE6TfVYGEGiAOMaOzzv41Jfm_Ps",
+          from: "p0-cs285",
+          role: "optional",
+        },
+      ],
+    },
+    {
+      id: "p6c-dagger",
+      name: "DAgger",
+      title: "DAgger",
+      meta: "Ross, Gordon & Bagnell, AISTATS 2011",
+      tag: "track",
+      idea: "Fixes compounding error in BC via interactive expert queries.",
+      fwd: "Interactive imitation.",
+      resources: [
+        {
+          id: "p6c-dagger:1",
+          kind: "paper",
+          label: "DAgger",
+          url: "https://arxiv.org/abs/1011.0686",
+        },
+      ],
+    },
+    {
+      id: "p6c-maxent",
+      name: "MaxEnt IRL",
+      title: "Maximum Entropy IRL",
+      meta: "Ziebart et al., AAAI 2008",
+      tag: "track",
+      idea: "Recover a reward under which the expert is optimal, resolving ambiguity via max-entropy.",
+      fwd: "Max-ent underlies SAC and GAIL.",
+      resources: [
+        {
+          id: "p6c-maxent:1",
+          kind: "paper",
+          label: "Maximum Entropy IRL (PDF)",
+          url: "https://cdn.aaai.org/AAAI/2008/AAAI08-227.pdf",
+        },
+        {
+          id: "p6c-maxent:2",
+          kind: "video",
+          label: "CS285 lecture 20: Inverse RL (4 parts)",
+          url: "https://www.youtube.com/watch?v=EcxpbhDeuZw&list=PL_iWQOsE6TfVYGEGiAOMaOzzv41Jfm_Ps",
+          from: "p0-cs285",
+          role: "pick",
+        },
+        {
+          id: "p6c-maxent:3",
+          kind: "video",
+          label: "Bootcamp 10b: Inverse RL (Finn)",
+          url: "https://www.youtube.com/watch?v=d9DlQSJQAoI",
+          from: "p0-bootcamp",
+          role: "pick",
+        },
+      ],
+    },
+    {
+      id: "p6c-gail",
+      name: "GAIL",
+      title: "Generative Adversarial Imitation Learning",
+      meta: "Ho & Ermon, NeurIPS 2016",
+      tag: "track",
+      idea: "Occupancy-measure matching as a GAN. Imitate without recovering the reward.",
+      fwd: "AIRL.",
+      landmark: true,
+      resources: [
+        {
+          id: "p6c-gail:1",
+          kind: "paper",
+          label: "GAIL",
+          url: "https://arxiv.org/abs/1606.03476",
+        },
+      ],
+    },
+    {
+      id: "p6c-airl",
+      name: "AIRL",
+      title: "Adversarial IRL",
+      meta: "Fu, Luo & Levine, ICLR 2018",
+      tag: "reference",
+      idea: "Recovers a transferable, disentangled reward.",
+      fwd: "Reward transfer.",
+      resources: [
+        {
+          id: "p6c-airl:1",
+          kind: "paper",
+          label: "AIRL",
+          url: "https://arxiv.org/abs/1710.11248",
+        },
+      ],
+    },
+  ],
+};

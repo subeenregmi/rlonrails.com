@@ -1,0 +1,15 @@
+name: Something is broken
+description: A dead link, a mistake in the curriculum, or a page that does not work
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: For a dead link or a mistake, the name of the station is enough.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Which page, which browser, and which device?

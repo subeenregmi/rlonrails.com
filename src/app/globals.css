@@ -14,20 +14,14 @@
   --surface: #ffffff;
   --tint: #f1f1ec;
   --tint-strong: #e6e6e0;
-  --field: #fbfbf8;
   --bar: #e6e6e1;
   --ink: #111111;
   --ink-soft: #55575a;
   --ink-faint: #9a9c9f;
   --rule: #e3e3de;
   --locked: #cdcdcb;
-  --zone: #efefea;
-  --zone-alt: #f7f7f3;
-  --zone-label: #c2c2bc;
-  --dots: #d9d9d3;
   --water: #d3e2eb;
   --shore: #b9cfdc;
-  --wave: #b9cfdc;
   --station-fill: #ffffff;
   --interchange-ring: #111111;
   --map-text: 1;
@@ -46,17 +40,11 @@
   --color-surface: var(--surface);
   --color-tint: var(--tint);
   --color-tint-strong: var(--tint-strong);
-  --color-field: var(--field);
   --color-bar: var(--bar);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-ink-faint: var(--ink-faint);
   --color-rule: var(--rule);
-  --color-locked: var(--locked);
-  --spacing-safe-top: var(--safe-top);
-  --spacing-safe-right: var(--safe-right);
-  --spacing-safe-bottom: var(--safe-bottom);
-  --spacing-safe-left: var(--safe-left);
 }
 
 html,
@@ -198,21 +186,6 @@ body::before {
   stroke-width: 8;
   stroke-linejoin: round;
 }
-.wave-mark {
-  fill: none;
-  stroke: var(--wave);
-  stroke-width: 6;
-  stroke-linecap: round;
-  opacity: 0;
-  animation: wave-ring-0 6s ease-in-out infinite;
-}
-.wave-mark[data-ring="1"] {
-  animation-name: wave-ring-1;
-}
-.wave-mark[data-ring="2"] {
-  animation-name: wave-ring-2;
-}
-
 .map-svg {
   touch-action: none;
   cursor: grab;
@@ -686,10 +659,6 @@ body.map-dragging {
   animation-play-state: running;
 }
 
-.car-body {
-  transition: fill 0.4s;
-}
-
 .lamp-iron {
   fill: #2e3440;
 }
@@ -887,8 +856,7 @@ body.map-dragging {
   .you-are-here-bob,
   .here-pin-face,
   .track-next,
-  .link,
-  .wave-mark {
+  .link {
     animation: none;
   }
   /* Picking a line dims a thousand elements at once; fading them repaints the
@@ -1023,8 +991,7 @@ body.map-dragging {
   .lamp.lit .lamp-rays,
   .track-next,
   .link,
-  .progress-fill.rainbow,
-  .wave-mark {
+  .progress-fill.rainbow {
     animation: none;
   }
   .dimmable,
@@ -1050,16 +1017,6 @@ body.map-dragging {
 @keyframes draw {
   to {
     stroke-dashoffset: 0;
-  }
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: scale(0);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
   }
 }
 @keyframes fade {
@@ -1171,21 +1128,6 @@ body.map-dragging {
     stroke-dashoffset: -19px;
   }
 }
-@keyframes flicker {
-  0%,
-  100% {
-    opacity: 0.85;
-    transform: scale(1);
-  }
-  37% {
-    opacity: 1;
-    transform: scale(1.06);
-  }
-  61% {
-    opacity: 0.78;
-    transform: scale(0.97);
-  }
-}
 @keyframes emanate {
   0% {
     opacity: 0;
@@ -1201,15 +1143,6 @@ body.map-dragging {
   100% {
     opacity: 0;
     transform: scale(1.9);
-  }
-}
-@keyframes flame {
-  0%,
-  100% {
-    opacity: 0.9;
-  }
-  50% {
-    opacity: 0.6;
   }
 }
 @keyframes slide {
@@ -1243,56 +1176,6 @@ body.map-dragging {
 @keyframes rainbow-slide {
   to {
     background-position: -200% 0;
-  }
-}
-@keyframes wave-ring-0 {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  22% {
-    opacity: 0.75;
-  }
-  62% {
-    opacity: 0.55;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--tx), var(--ty));
-  }
-}
-@keyframes wave-ring-1 {
-  0%,
-  14% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  36% {
-    opacity: 0.66;
-  }
-  70% {
-    opacity: 0.5;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--tx), var(--ty));
-  }
-}
-@keyframes wave-ring-2 {
-  0%,
-  28% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  50% {
-    opacity: 0.58;
-  }
-  78% {
-    opacity: 0.45;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--tx), var(--ty));
   }
 }
 @keyframes toast-in {

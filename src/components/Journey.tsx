@@ -1,28 +1,31 @@
 "use client";
 
 import { ArrowLeftIcon } from "@heroicons/react/16/solid";
-import { XMarkIcon } from "@heroicons/react/20/solid";
 import Link from "next/link";
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { readDays, streaks } from "@/lib/activity";
-import { CURRICULUM, rideOrder } from "@/lib/curriculum";
+import { CURRICULUM, rideOrder, stageLines } from "@/lib/curriculum";
 import { lineProgress, lineTally, type Progress, totals } from "@/lib/progress";
 import { progressStore } from "@/lib/storage";
-import { isLightLine, TFL_COLOURS } from "@/lib/tfl";
+import { TFL_COLOURS } from "@/lib/tfl";
+import { CloseButton } from "./CloseButton";
 import { Heatmap } from "./Heatmap";
+import { LineChip } from "./LineChip";
+import { Modal } from "./Modal";
 import { Roundel } from "./Roundel";
+import { SectionHeading } from "./SectionHeading";
 
 const card = "rounded-2xl bg-surface shadow-[0_10px_30px_rgba(0,0,0,.08)]";
 const RIDE_LINES = rideOrder(CURRICULUM);
 
-export function JourneyContent({ progress, onClose }: { progress: Progress; onClose?: () => void }) {
+function JourneyContent({ progress, onClose }: { progress: Progress; onClose?: () => void }) {
   const sums = totals(CURRICULUM, progress);
   const days = readDays(progress);
   const run = streaks(days);
   const stats = [
-    ["Route", `${sums.routeRead} / ${sums.routeTotal}`],
-    ["Core", `${sums.coreRead} / ${sums.coreTotal}`],
-    ["Exercises", `${sums.exerciseRead} / ${sums.exerciseTotal}`],
+    ["Route", `${sums.route.done} / ${sums.route.total}`],
+    ["Core", `${sums.core.done} / ${sums.core.total}`],
+    ["Exercises", `${sums.exercise.done} / ${sums.exercise.total}`],
     ["Implemented", `${sums.implemented}`],
     ["Current streak", `${run.current} ${run.current === 1 ? "day" : "days"}`],
     ["Longest streak", `${run.longest} ${run.longest === 1 ? "day" : "days"}`],
@@ -32,16 +35,7 @@ export function JourneyContent({ progress, onClose }: { progress: Progress; onCl
     <div className="flex flex-col gap-5">
       <section className={`overflow-hidden ${card}`}>
         <header className="relative bg-tfl-blue px-6 py-5 text-white shadow-[inset_0_-3px_0_#E32017]">
-          {onClose ? (
-            <button
-              type="button"
-              onClick={onClose}
-              title="Close (Esc)"
-              className="absolute top-2.5 right-2.5 flex size-10 items-center justify-center rounded-full bg-black/15 hover:bg-black/30"
-            >
-              <XMarkIcon className="size-5" />
-            </button>
-          ) : null}
+          {onClose ? <CloseButton className="top-2.5 right-2.5" onClose={onClose} /> : null}
           <h1 className="text-[22px] leading-tight">Your journey</h1>
           <p className="mt-1 text-[12.5px] opacity-80">
             Saved in this browser. Export from the menu to keep a backup or move devices.
@@ -58,23 +52,21 @@ export function JourneyContent({ progress, onClose }: { progress: Progress; onCl
       </section>
 
       <section className={`p-4 sm:p-6 ${card}`}>
-        <h2 className="mb-4 text-[11px] text-ink-soft uppercase tracking-[0.1em]">Stations read</h2>
+        <SectionHeading className="mb-4">Stations read</SectionHeading>
         <Heatmap days={days} />
       </section>
 
       <section className={`p-4 sm:p-6 ${card}`}>
-        <h2 className="mb-1 text-[11px] text-ink-soft uppercase tracking-[0.1em]">The progression</h2>
+        <SectionHeading className="mb-1">The progression</SectionHeading>
         <p className="mb-4 text-[12.5px] text-ink-soft leading-snug">
           The default order through the map. Experimental practice runs alongside all of it rather than waiting until
           the end.
         </p>
         <ol className="flex flex-col gap-3">
           {CURRICULUM.stages.map((stage, i) => {
-            const stageLines = stage.lines
-              .map((id) => CURRICULUM.lines.find((l) => l.id === id))
-              .filter((l): l is (typeof CURRICULUM.lines)[number] => Boolean(l));
-            const read = stageLines.reduce((n, l) => n + lineProgress(l, progress).routeRead, 0);
-            const total = stageLines.reduce((n, l) => n + lineProgress(l, progress).routeTotal, 0);
+            const lines = stageLines(CURRICULUM, stage);
+            const read = lines.reduce((sum, line) => sum + lineProgress(line, progress).routeRead, 0);
+            const total = lines.reduce((sum, line) => sum + lineProgress(line, progress).routeTotal, 0);
             return (
               <li key={stage.id} className="grid grid-cols-[28px_1fr] gap-x-3">
                 <span className="mt-px flex size-7 items-center justify-center rounded-full bg-tint text-[12.5px] text-ink-soft">
@@ -90,14 +82,8 @@ export function JourneyContent({ progress, onClose }: { progress: Progress; onCl
                   <p className="mt-0.5 text-[12.5px] text-ink-soft leading-snug">{stage.content}</p>
                   <p className="mt-1 text-[12.5px] text-ink-faint leading-snug">Ready to move on: {stage.evidence}</p>
                   <div className="mt-1.5 flex flex-wrap gap-1">
-                    {stageLines.map((l) => (
-                      <span
-                        key={l.id}
-                        className="rounded-full px-2 py-px text-[11px] text-white"
-                        style={{ background: TFL_COLOURS[l.tfl], color: isLightLine(l.tfl) ? "#1a1a1a" : "#fff" }}
-                      >
-                        {l.short}
-                      </span>
+                    {lines.map((line) => (
+                      <LineChip key={line.id} line={line} />
                     ))}
                   </div>
                 </div>
@@ -108,7 +94,7 @@ export function JourneyContent({ progress, onClose }: { progress: Progress; onCl
       </section>
 
       <section className={`p-4 sm:p-6 ${card}`}>
-        <h2 className="mb-3 text-[11px] text-ink-soft uppercase tracking-[0.1em]">Lines</h2>
+        <SectionHeading className="mb-3">Lines</SectionHeading>
         <ul className="flex flex-col gap-1">
           {RIDE_LINES.map((line) => {
             const tally = lineTally(lineProgress(line, progress));
@@ -144,28 +130,13 @@ export function JourneyContent({ progress, onClose }: { progress: Progress; onCl
   );
 }
 
-export function JourneyModal({ open, progress, onClose }: { open: boolean; progress: Progress; onClose: () => void }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
+export function JourneyModal({ progress, onClose }: { progress: Progress; onClose: () => void }) {
   return (
-    <div
-      className="dialog-backdrop fixed inset-0 z-30 overflow-y-auto bg-ink/40 pt-[calc(0.75rem+var(--safe-top))] pr-[calc(0.75rem+var(--safe-right))] pb-[calc(0.75rem+var(--safe-bottom))] pl-[calc(0.75rem+var(--safe-left))] sm:bg-ink/30 sm:pt-[calc(1.5rem+var(--safe-top))] sm:pr-[calc(1.5rem+var(--safe-right))] sm:pb-[calc(1.5rem+var(--safe-bottom))] sm:pl-[calc(1.5rem+var(--safe-left))] sm:backdrop-blur-md"
-      onPointerDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+    <Modal onClose={onClose}>
       <div className="dialog-enter mx-auto w-[880px] max-w-full">
         <JourneyContent progress={progress} onClose={onClose} />
       </div>
-    </div>
+    </Modal>
   );
 }
 

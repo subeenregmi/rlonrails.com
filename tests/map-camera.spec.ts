@@ -1,55 +1,19 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { CURRICULUM } from "../src/lib/curriculum";
+import { expectTestMapSettled, openTestMap, testStationCentre } from "./map-helpers";
 
-const readStations = CURRICULUM.lines.flatMap((line) => line.stations).slice(0, 60);
-const station = '.station[data-id="p1-mc"]';
-const MOVING = /moving/;
+const readIds = CURRICULUM.lines.flatMap((line) => line.stations.map((station) => station.id)).slice(0, 60);
+const stationId = "p1-mc";
 const SELECTED = /selected/;
 const MAP_DRAGGING = /map-dragging/;
 
-function stationCentre(page: Page) {
-  return page.locator(`${station} .hit`).evaluate((el) => {
-    const box = el.getBoundingClientRect();
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  });
-}
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(
-    (ids) => {
-      localStorage.setItem(
-        "rl-underground.progress",
-        JSON.stringify({
-          stations: Object.fromEntries(
-            ids.map((id) => [
-              id,
-              {
-                status: "read",
-                readAt: "2026-09-01",
-                updatedAt: null,
-                skills: [],
-                deliverables: [],
-              },
-            ]),
-          ),
-          resources: {},
-          tracks: [],
-        }),
-      );
-    },
-    readStations.map((s) => s.id),
-  );
-  await page.goto("/");
-  await expect(page.locator(".station.read")).toHaveCount(60);
-  await expect(page.locator(".intro, .intro-lite")).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.locator(".map-svg")).not.toHaveClass(MOVING);
-});
+test.beforeEach(({ page }) => openTestMap(page, readIds));
 
 test("clicking a read station during wheel settling resumes the map", async ({ page }) => {
-  // Hold the 160ms wheel timeout so the click always exercises the race.
+  // Hold the wheel timeout, so the click always comes before the map settles.
   await page.clock.install();
-  await page.clock.pauseAt(new Date(Date.now() + 100));
-  const point = await stationCentre(page);
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  const point = await testStationCentre(page, stationId);
   await page.locator(".map-svg").dispatchEvent("wheel", {
     clientX: point.x,
     clientY: point.y,
@@ -57,17 +21,17 @@ test("clicking a read station during wheel settling resumes the map", async ({ p
     ctrlKey: true,
   });
   await page.clock.runFor(20);
-  const zoomed = await stationCentre(page);
+  const zoomed = await testStationCentre(page, stationId);
   await page.mouse.click(zoomed.x, zoomed.y);
   await page.clock.runFor(500);
-  await expect(page.locator(station)).toHaveClass(SELECTED);
-  await expect(page.locator(".map-svg")).not.toHaveClass(MOVING);
+  await expect(page.locator(`.station[data-id="${stationId}"]`)).toHaveClass(SELECTED);
+  await expectTestMapSettled(page);
   await expect(page.locator(".map-svg")).toHaveCSS("transform", "none");
   await expect(page.locator(".track-next").first()).toHaveCSS("animation-play-state", "running");
 });
 
 test("zoom stays anchored and sharp across the old raster rebase thresholds", async ({ page }) => {
-  const centre = await stationCentre(page);
+  const centre = await testStationCentre(page, stationId);
   // WheelEvent exposes integer client coordinates. Track the map point under
   // that actual pointer, rather than a station's fractional screen centre.
   const point = { x: Math.round(centre.x), y: Math.round(centre.y) };
@@ -108,8 +72,8 @@ test("zoom stays anchored and sharp across the old raster rebase thresholds", as
     if (index > 0 && index < 30) expect(frame.width).toBeLessThan(frames[index - 1].width);
     if (index >= 30) expect(frame.width).toBeGreaterThan(frames[index - 1].width);
   }
-  await expect(page.locator(".map-svg")).not.toHaveClass(MOVING);
-  const settled = await stationCentre(page);
+  await expectTestMapSettled(page);
+  const settled = await testStationCentre(page, stationId);
   expect(settled.x).toBeCloseTo(centre.x, 1);
   expect(settled.y).toBeCloseTo(centre.y, 1);
 });
@@ -139,13 +103,13 @@ test("a burst of wheel input paints once and a drag settles without selecting", 
     return viewBoxWrites;
   });
   expect(writes).toBe(1);
-  const point = await stationCentre(page);
+  const point = await testStationCentre(page, stationId);
   await page.mouse.move(point.x, point.y);
   await page.mouse.down();
   await page.mouse.move(point.x + 80, point.y + 40, { steps: 8 });
-  await expect.poll(async () => (await stationCentre(page)).x).toBeCloseTo(point.x + 80, 0);
+  await expect.poll(async () => (await testStationCentre(page, stationId)).x).toBeCloseTo(point.x + 80, 0);
   await page.mouse.up();
-  await expect(page.locator(".map-svg")).not.toHaveClass(MOVING, { timeout: 10_000 });
+  await expectTestMapSettled(page);
   await expect(page.locator(".station.selected")).toHaveCount(0);
   await expect(page.locator("body")).not.toHaveClass(MAP_DRAGGING);
 });
@@ -176,7 +140,7 @@ test.describe("touch camera", () => {
     }
     await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     expect(await width()).toBeLessThan(before * 0.6);
-    await expect(page.locator(".map-svg")).not.toHaveClass(MOVING);
+    await expectTestMapSettled(page);
     expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
     await session.detach();
   });

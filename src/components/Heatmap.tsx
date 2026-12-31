@@ -1,8 +1,8 @@
-import { dayKey } from "@/lib/activity";
+import { DAY_MS, dayKey, startOfDay } from "@/lib/activity";
 import { cx } from "@/lib/cx";
 
 const WEEKS = 53;
-const DAY_MS = 86_400_000;
+const MINI_WEEKS = 14;
 const LEVELS = ["bg-tint", "bg-[#c5cdf0]", "bg-[#8d9de3]", "bg-[#4a60c8]", "bg-tfl-blue"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -12,29 +12,23 @@ const MINI_LEVELS = ["bg-white/15", "bg-white/40", "bg-white/60", "bg-white/80",
 
 const level = (count: number) => (count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 6 ? 3 : 4);
 
-const dayCells = (days: Record<string, number>, weeks: number, today: Date) => {
-  const end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
-  const start = new Date(end.getTime() - (weeks * 7 - 1 + end.getUTCDay()) * DAY_MS);
+const dayCells = (days: Record<string, number>, weeks: number) => {
+  const today = startOfDay(new Date());
+  const weekday = new Date(today).getUTCDay();
+  const first = today - (weeks * 7 - 1 + weekday) * DAY_MS;
+  const last = today + (6 - weekday) * DAY_MS;
   const cells: { key: string; count: number; future: boolean }[] = [];
-  for (let t = start.getTime(); t <= end.getTime() + (6 - end.getUTCDay()) * DAY_MS; t += DAY_MS) {
-    const key = dayKey(new Date(t));
-    cells.push({ key, count: days[key] ?? 0, future: t > end.getTime() });
+  for (let day = first; day <= last; day += DAY_MS) {
+    const key = dayKey(new Date(day));
+    cells.push({ key, count: days[key] ?? 0, future: day > today });
   }
   return cells;
 };
 
-export function MiniHeatmap({
-  days,
-  weeks = 14,
-  today = new Date(),
-}: {
-  days: Record<string, number>;
-  weeks?: number;
-  today?: Date;
-}) {
+export function MiniHeatmap({ days }: { days: Record<string, number> }) {
   return (
     <span className="grid grid-flow-col grid-rows-7 gap-px">
-      {dayCells(days, weeks, today).map((cell) => (
+      {dayCells(days, MINI_WEEKS).map((cell) => (
         <span
           key={cell.key}
           className={cx("h-[3px] w-[3px] rounded-[1px]", cell.future ? "opacity-0" : MINI_LEVELS[level(cell.count)])}
@@ -44,8 +38,8 @@ export function MiniHeatmap({
   );
 }
 
-export function Heatmap({ days, today = new Date() }: { days: Record<string, number>; today?: Date }) {
-  const cells = dayCells(days, WEEKS, today);
+export function Heatmap({ days }: { days: Record<string, number> }) {
+  const cells = dayCells(days, WEEKS);
   const monthLabels = cells
     .filter((_, i) => i % 7 === 0)
     .map((cell, week) => ({ week, month: new Date(cell.key).getUTCMonth(), day: new Date(cell.key).getUTCDate() }))
