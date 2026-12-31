@@ -1,14 +1,17 @@
 import {
+  allStations,
   type Curriculum,
   findStation,
   type Line,
+  partsOf,
   type Resource,
   resourceIds,
+  rideOrder,
   type Stage,
   type Station,
+  stageLines,
   stationIds,
 } from "./curriculum";
-import type { MapLayout } from "./geometry";
 
 export type Status = "unread" | "reading" | "read";
 
@@ -45,7 +48,7 @@ const RANK: Record<Status, number> = { unread: 0, reading: 1, read: 2 };
 
 export const emptyProgress = (): Progress => ({ stations: {}, resources: {}, tracks: [], tracksAt: null });
 
-export const emptyStation = (): StationProgress => ({
+const emptyStation = (): StationProgress => ({
   status: "unread",
   readAt: null,
   updatedAt: null,
@@ -74,10 +77,15 @@ export function isOnRoute(station: Station, line: Line, tracks: string[]): boole
   return !line.track || tracks.includes(line.id);
 }
 
-export interface Requirement {
-  required: { done: number; total: number };
-  pick: { done: number; need: number; total: number };
-  optional: { done: number; total: number };
+interface Count {
+  done: number;
+  total: number;
+}
+
+interface Requirement {
+  required: Count;
+  pick: Count & { need: number };
+  optional: Count;
   met: boolean;
 }
 
@@ -90,10 +98,14 @@ export function requirement(station: Station, resources: Record<string, boolean>
   return { required, pick, optional, met: required.done === required.total && pick.done >= pick.need };
 }
 
-export interface Deliverables {
-  done: number;
-  total: number;
+interface Deliverables extends Count {
   met: boolean;
+}
+
+/** Whether every part of a book or course is ticked, here and on the stations that teach its parts. */
+export function isSourceComplete(curriculum: Curriculum, station: Station, ticked: Record<string, boolean>): boolean {
+  const parts = partsOf(curriculum, station.id).map(({ resource }) => resource);
+  return parts.length > 0 && [...station.resources, ...parts].every(({ id }) => ticked[id]);
 }
 
 export function deliverables(station: Station, done: string[]): Deliverables {
@@ -122,12 +134,12 @@ export function suggestStatus(
   return RANK[suggested] > RANK[current] ? suggested : current;
 }
 
-export function statusFromResources(station: Station, resources: Record<string, boolean>): Status {
+function statusFromResources(station: Station, resources: Record<string, boolean>): Status {
   if (!station.resources.some((r) => resources[r.id])) return "unread";
   return requirement(station, resources).met ? "read" : "reading";
 }
 
-export function statusFromDeliverables(station: Station, done: string[]): Status {
+function statusFromDeliverables(station: Station, done: string[]): Status {
   const d = deliverables(station, done);
   if (d.done === 0) return "unread";
   return d.met ? "read" : "reading";
@@ -135,7 +147,7 @@ export function statusFromDeliverables(station: Station, done: string[]): Status
 
 const isStatus = (value: unknown): value is Status => STATUSES.includes(value as Status);
 
-export function isValidProgress(value: unknown): value is Progress {
+function isValidProgress(value: unknown): value is Progress {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<Progress>;
   if (!candidate.stations || typeof candidate.stations !== "object") return false;
@@ -153,7 +165,7 @@ const validDate = (value: unknown): string | null =>
 const strings = (value: unknown, allowed?: (v: string) => boolean): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && (!allowed || allowed(v))) : [];
 
-export function sanitizeProgress(curriculum: Curriculum, progress: Progress): Progress {
+function sanitizeProgress(curriculum: Curriculum, progress: Progress): Progress {
   const stations = stationIds(curriculum);
   const resources = resourceIds(curriculum);
   const trackLines = new Set(curriculum.lines.filter((l) => l.track).map((l) => l.id));
@@ -177,33 +189,14 @@ export function sanitizeProgress(curriculum: Curriculum, progress: Progress): Pr
   return clean;
 }
 
-export type Interval = [number, number];
-
-export function readIntervals(line: Line, layout: MapLayout, progress: Progress): Interval[] {
-  const lineLayout = layout.lines[line.id];
-  const count = line.stations.length;
-  const out: Interval[] = [];
-  line.stations.forEach((station, i) => {
-    if (!isRead(progress, station.id)) return;
-    const pos = layout.stations[station.id].pos;
-    if (i < count - 1) {
-      out.push([pos, layout.stations[line.stations[i + 1].id].pos]);
-    } else if (line.closed) {
-      out.push([pos, lineLayout.length], [0, layout.stations[line.stations[0].id].pos]);
-    }
-  });
-  return out.sort((a, b) => a[0] - b[0]);
-}
-
-export function dashArray(intervals: Interval[], total: number): string {
-  const parts = [0];
-  let cursor = 0;
-  for (const [a, b] of intervals) {
-    parts.push(Math.max(0, a - cursor), Math.max(0, b - Math.max(a, cursor)));
-    cursor = Math.max(cursor, b);
+/** The progress in a saved or exported text. Null when the text is something else. */
+export function parsedProgress(curriculum: Curriculum, text: string): Progress | null {
+  try {
+    const value: unknown = JSON.parse(text);
+    return isValidProgress(value) ? sanitizeProgress(curriculum, value) : null;
+  } catch {
+    return null;
   }
-  parts.push(total * 2);
-  return parts.map((v) => v.toFixed(1)).join(" ");
 }
 
 export interface LineProgress {
@@ -243,14 +236,10 @@ export function lineProgress(line: Line, progress: Progress): LineProgress {
 }
 
 /**
- * What a line's row in a list should say. One denominator per row: the route
- * where the route asks anything of the line, the whole line where it asks
- * nothing. The count, the bar and the tick all read off it, so a row can no
- * longer show "3 / 5" above a bar three eighths full, or print the same
- * fraction twice because the count fell back to the numbers the note already
- * carried. Anything read outside that denominator is said in words instead.
+ * What a line's row in a list says. The count, the bar and the tick share one
+ * total: the stops on the route, or the whole line when the route has none on it.
  */
-export interface LineTally {
+interface LineTally {
   done: number;
   need: number;
   complete: boolean;
@@ -298,10 +287,9 @@ export const nextOnLine = (line: Line, progress: Progress) =>
  * question away halfway through answering it.
  */
 function stageComplete(curriculum: Curriculum, stage: Stage, progress: Progress): boolean {
-  return stage.lines.every((id) => {
-    const line = curriculum.lines.find((l) => l.id === id);
-    return !line || line.stations.every((s) => !isOnRoute(s, line, []) || isRead(progress, s.id));
-  });
+  return stageLines(curriculum, stage).every((line) =>
+    line.stations.every((s) => !isOnRoute(s, line, []) || isRead(progress, s.id)),
+  );
 }
 
 /**
@@ -318,7 +306,7 @@ export const chooseDue = (curriculum: Curriculum, progress: Progress): boolean =
 export const trackStops = (line: Line): number =>
   line.stations.filter((s) => isOnRoute(s, line, [line.id]) && !isOnRoute(s, line, [])).length;
 
-export const prereqsMet = (station: Station, progress: Progress) =>
+const prereqsMet = (station: Station, progress: Progress) =>
   (station.prereqs ?? []).every((id) => isRead(progress, id));
 
 export const missingPrereqs = (curriculum: Curriculum, station: Station, progress: Progress): Station[] =>
@@ -332,20 +320,11 @@ interface Stop {
   line: Line;
 }
 
-/**
- * The ride: every stop the selected route asks for, line by line in spine order.
- * One list to walk, rather than a fresh scan of the whole map each time a line
- * runs out.
- */
-function ride(curriculum: Curriculum, tracks: string[]): Stop[] {
-  const place = (line: Line) => {
-    const at = curriculum.spineOrder.indexOf(line.id);
-    return at === -1 ? curriculum.spineOrder.length : at;
-  };
-  return [...curriculum.lines]
-    .sort((a, b) => place(a) - place(b))
-    .flatMap((line) => line.stations.filter((s) => isOnRoute(s, line, tracks)).map((station) => ({ station, line })));
-}
+/** Every stop that the selected route asks for, in the order the route rides them. */
+const ride = (curriculum: Curriculum, tracks: string[]): Stop[] =>
+  rideOrder(curriculum).flatMap((line) =>
+    line.stations.filter((station) => isOnRoute(station, line, tracks)).map((station) => ({ station, line })),
+  );
 
 /**
  * How far along the ride the reader has got: the stop they finished most
@@ -392,80 +371,42 @@ export function nextStop(curriculum: Curriculum, progress: Progress): Station | 
 }
 
 export interface Totals {
-  read: number;
-  reading: number;
-  total: number;
-  coreRead: number;
-  coreTotal: number;
-  trackRead: number;
-  trackTotal: number;
-  exerciseRead: number;
-  exerciseTotal: number;
+  all: Count;
+  route: Count;
+  core: Count;
+  /** The track stations of the chosen specialisations. */
+  track: Count;
+  exercise: Count;
   /** Never on any route, so the route count and the map count differ by these. */
-  referenceRead: number;
-  referenceTotal: number;
-  routeRead: number;
-  routeTotal: number;
+  reference: Count;
+  resources: Count;
   implemented: number;
   investigated: number;
-  resourcesDone: number;
-  resourcesTotal: number;
 }
 
 export function totals(curriculum: Curriculum, progress: Progress): Totals {
-  const t: Totals = {
-    read: 0,
-    reading: 0,
-    total: 0,
-    coreRead: 0,
-    coreTotal: 0,
-    trackRead: 0,
-    trackTotal: 0,
-    exerciseRead: 0,
-    exerciseTotal: 0,
-    referenceRead: 0,
-    referenceTotal: 0,
-    routeRead: 0,
-    routeTotal: 0,
-    implemented: 0,
-    investigated: 0,
-    resourcesDone: 0,
-    resourcesTotal: 0,
+  const entries = curriculum.lines.flatMap((line) =>
+    line.stations.map((station) => ({
+      tag: station.tag,
+      onRoute: isOnRoute(station, line, progress.tracks),
+      ...stationProgress(progress, station.id),
+    })),
+  );
+  const resources = allStations(curriculum).flatMap((station) => station.resources);
+  const count = (list: typeof entries): Count => ({
+    done: list.filter((entry) => entry.status === "read").length,
+    total: list.length,
+  });
+
+  return {
+    all: count(entries),
+    route: count(entries.filter((entry) => entry.onRoute)),
+    core: count(entries.filter((entry) => entry.tag === "core")),
+    track: count(entries.filter((entry) => entry.tag === "track" && entry.onRoute)),
+    exercise: count(entries.filter((entry) => entry.tag === "exercise")),
+    reference: count(entries.filter((entry) => entry.tag === "reference")),
+    resources: { done: resources.filter(({ id }) => progress.resources[id]).length, total: resources.length },
+    implemented: entries.filter((entry) => entry.skills.includes("implemented")).length,
+    investigated: entries.filter((entry) => entry.skills.includes("investigated")).length,
   };
-  for (const line of curriculum.lines) {
-    for (const station of line.stations) {
-      const progressFor = stationProgress(progress, station.id);
-      const read = progressFor.status === "read";
-      t.total++;
-      if (read) t.read++;
-      if (progressFor.status === "reading") t.reading++;
-      if (progressFor.skills.includes("implemented")) t.implemented++;
-      if (progressFor.skills.includes("investigated")) t.investigated++;
-      if (station.tag === "core") {
-        t.coreTotal++;
-        if (read) t.coreRead++;
-      }
-      if (station.tag === "exercise") {
-        t.exerciseTotal++;
-        if (read) t.exerciseRead++;
-      }
-      if (station.tag === "reference") {
-        t.referenceTotal++;
-        if (read) t.referenceRead++;
-      }
-      if (station.tag === "track" && isOnRoute(station, line, progress.tracks)) {
-        t.trackTotal++;
-        if (read) t.trackRead++;
-      }
-      if (isOnRoute(station, line, progress.tracks)) {
-        t.routeTotal++;
-        if (read) t.routeRead++;
-      }
-      for (const resource of station.resources) {
-        t.resourcesTotal++;
-        if (progress.resources[resource.id]) t.resourcesDone++;
-      }
-    }
-  }
-  return t;
 }

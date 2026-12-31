@@ -1,0 +1,56 @@
+name: Suggest something for the map
+description: A paper, book, course, video or exercise that helped you learn
+title: "Add: "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: What is it called?
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Link
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: line
+    attributes:
+      label: Which line does it belong to?
+      options:
+        - Orientation
+        - Foundations
+        - Experimental practice
+        - Value-based deep RL
+        - Policy gradients & actor-critic
+        - Evaluation & experiment design
+        - Exploration
+        - Model-based RL & planning
+        - Offline RL
+        - Imitation & inverse RL
+        - Hierarchical & goal-conditioned
+        - Multi-agent & games
+        - Meta-RL & generalisation
+        - Representation learning
+        - Robotics & sim-to-real
+        - RL for LLMs & reasoning
+        - Distributed & scale
+        - Theory essentials
+        - Independent investigation
+        - I am not sure
+    validations:
+      required: true
+  - type: input
+    id: station
+    attributes:
+      label: Which station, if you know it?
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it good?
+      description: One or two sentences. What did you understand after it that you did not understand before?
+    validations:
+      required: true

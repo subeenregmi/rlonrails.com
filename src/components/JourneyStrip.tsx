@@ -4,6 +4,7 @@ import { ChevronUpIcon } from "@heroicons/react/16/solid";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Line } from "@/lib/curriculum";
 import { cx } from "@/lib/cx";
+import { clamp } from "@/lib/geometry/vector";
 import type { LineProgress } from "@/lib/progress";
 import { TFL_COLOURS } from "@/lib/tfl";
 
@@ -44,7 +45,7 @@ export function JourneyStrip({ lines, progressByLine, focusLineId, onHover, onPi
   const scrollToFraction = (fraction: number) => {
     const el = scroller.current;
     if (!el) return;
-    el.scrollLeft = Math.min(1, Math.max(0, fraction)) * (el.scrollWidth - el.clientWidth);
+    el.scrollLeft = clamp(fraction, 0, 1) * (el.scrollWidth - el.clientWidth);
   };
 
   const onRailPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {

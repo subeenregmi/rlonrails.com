@@ -2,8 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { StructuredData } from "@/components/StructuredData";
-import { CURRICULUM, findStation, rideOrder } from "@/lib/curriculum";
-import { curriculumPath, LINE_SLUGS } from "@/lib/curriculum-routes";
+import { CURRICULUM, curriculumPath, findStation, rideOrder } from "@/lib/curriculum";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 import { TFL_COLOURS } from "@/lib/tfl";
 
@@ -15,12 +14,12 @@ const TRAILING_WORD = /\s+\S*$/;
 
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return CURRICULUM.lines.map((line) => ({ slug: LINE_SLUGS[line.id] ?? line.id }));
+  return CURRICULUM.lines.map((line) => ({ slug: line.slug }));
 }
 
 async function getLine(params: Props["params"]) {
   const { slug } = await params;
-  const line = CURRICULUM.lines.find((item) => (LINE_SLUGS[item.id] ?? item.id) === slug);
+  const line = CURRICULUM.lines.find((item) => item.slug === slug);
   if (!line) notFound();
   return line;
 }

@@ -1,0 +1,76 @@
+import type { Stage } from "./types.ts";
+
+export const SPINE_ORDER: string[] = [
+  "p0",
+  "p1",
+  "p1e",
+  "p7",
+  "p2",
+  "p3",
+  "p6a",
+  "p4",
+  "p6b",
+  "p6c",
+  "p6d",
+  "p6e",
+  "p6f",
+  "p6g",
+  "p6h",
+  "p5",
+  "pd",
+  "p8",
+  "p9",
+];
+
+export const STAGES: Stage[] = [
+  {
+    id: "s1",
+    title: "Readiness & orientation",
+    content: "Mathematical checks and the environment interface.",
+    evidence: "A small experiment you can interpret.",
+    lines: ["p0"],
+  },
+  {
+    id: "s2",
+    title: "Tabular RL",
+    content: "Bandits, MDPs, dynamic programming, Monte Carlo, TD, control, Dyna.",
+    evidence: "Correct implementations, and an explanation of what separates them.",
+    lines: ["p1"],
+  },
+  {
+    id: "s3",
+    title: "Approximation & deep value learning",
+    content: "Function approximation, the deadly triad, DQN, Double DQN.",
+    evidence: "A debugged agent and a controlled ablation.",
+    lines: ["p2"],
+  },
+  {
+    id: "s4",
+    title: "Policy optimisation",
+    content: "REINFORCE, actor-critic, GAE, PPO, continuous control, SAC.",
+    evidence: "Reproducible experiments under a protocol you wrote first.",
+    lines: ["p3"],
+  },
+  {
+    id: "s5",
+    title: "Research sampler",
+    content: "Short introductions to exploration, models, offline RL and imitation.",
+    evidence: "A reasoned choice of one direction.",
+    choose: true,
+    lines: ["p6a", "p4", "p6b", "p6c"],
+  },
+  {
+    id: "s6",
+    title: "Specialisation",
+    content: "One selected track, with the theory that supports it.",
+    evidence: "Reproduction of a clearly scoped published result.",
+    lines: ["p2", "p4", "p5", "p6a", "p6b", "p6c", "p6d", "p6e", "p6f", "p6g", "p6h", "p8", "pd"],
+  },
+  {
+    id: "s7",
+    title: "Independent investigation",
+    content: "Hypothesis, competing explanations, experiment, analysis.",
+    evidence: "A report with evidence, limitations and the negative results left in.",
+    lines: ["p9"],
+  },
+];

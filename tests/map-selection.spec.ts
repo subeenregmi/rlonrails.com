@@ -1,37 +1,17 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { expectTestMapSettled, openTestMap, testStationCentre } from "./map-helpers";
 
 const cs285 = "p0-cs285";
 const daydreamer = "p6h-daydreamer";
-const MOVING = /moving/;
 const SELECTED = /selected/;
 
-function centre(page: Page, id: string) {
-  return page.locator(`.station[data-id="${id}"] .hit`).evaluate((el) => {
-    const box = el.getBoundingClientRect();
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  });
-}
-
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript((id) => {
-    localStorage.setItem(
-      "rl-underground.progress",
-      JSON.stringify({
-        stations: { [id]: { status: "read", readAt: "2026-09-01", updatedAt: null, skills: [], deliverables: [] } },
-        resources: {},
-        tracks: [],
-      }),
-    );
-  }, cs285);
-  await page.goto("/");
-  await expect(page.locator(".station.read")).toHaveCount(1);
-  await expect(page.locator(".intro, .intro-lite")).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.locator(".map-svg")).not.toHaveClass(MOVING);
+  await openTestMap(page, [cs285]);
 
   // Put these two stations in the exposed part of the map, then zoom until
   // they fill its height. CS285's 20 connections mostly extend offscreen.
-  const a = await centre(page, cs285);
-  const b = await centre(page, daydreamer);
+  const a = await testStationCentre(page, cs285);
+  const b = await testStationCentre(page, daydreamer);
   const map = page.locator(".map-svg");
   await map.dispatchEvent("wheel", {
     clientX: 700,
@@ -39,16 +19,16 @@ test.beforeEach(async ({ page }) => {
     deltaX: (a.x + b.x) / 2 - 700,
     deltaY: (a.y + b.y) / 2 - 460,
   });
-  await expect(map).not.toHaveClass(MOVING);
+  await expectTestMapSettled(page);
   await map.dispatchEvent("wheel", { clientX: 700, clientY: 460, deltaY: -130, ctrlKey: true });
-  await expect(map).not.toHaveClass(MOVING);
+  await expectTestMapSettled(page);
 });
 
 test("close-up CS285 and DayDreamer switches preserve the camera and fade connections", async ({ page }) => {
   const map = page.locator(".map-svg");
   const viewBox = await map.getAttribute("viewBox");
   for (const id of [cs285, daydreamer, cs285, daydreamer]) {
-    const point = await centre(page, id);
+    const point = await testStationCentre(page, id);
     await page.mouse.click(point.x, point.y);
     await expect(page.locator(`.station[data-id="${id}"]`)).toHaveClass(SELECTED);
     await expect(map).toHaveAttribute("viewBox", viewBox!);
@@ -83,7 +63,7 @@ test("switching the close-up stations does not replace large map compositor laye
   });
   await session.send("LayerTree.enable");
   for (const id of [cs285, daydreamer, cs285, daydreamer]) {
-    const point = await centre(page, id);
+    const point = await testStationCentre(page, id);
     await page.mouse.click(point.x, point.y);
     // Observe the transition itself, not just a settled screenshot. The old
     // opacity/hover combination replaced the large map layers on every click.

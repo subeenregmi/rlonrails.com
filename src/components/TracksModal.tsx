@@ -5,10 +5,10 @@ import { CURRICULUM, isTrackLine, type Line, lineSummary } from "@/lib/curriculu
 import { cx } from "@/lib/cx";
 import { trackStops } from "@/lib/progress";
 import { TFL_COLOURS } from "@/lib/tfl";
+import { Modal } from "./Modal";
 import { Tick } from "./Tick";
 
 interface TracksModalProps {
-  open: boolean;
   tracks: string[];
   /** Set when the picker came up on its own at the end of the research sampler. */
   prompted: boolean;
@@ -19,34 +19,19 @@ interface TracksModalProps {
 
 const TRACK_LINES = CURRICULUM.lines.filter(isTrackLine);
 
-export function TracksModal({ open, tracks, prompted, onToggle, onAll, onDone }: TracksModalProps) {
+export function TracksModal({ tracks, prompted, onToggle, onAll, onDone }: TracksModalProps) {
   const titleId = useId();
   const doneRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onDone();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onDone]);
+    doneRef.current?.focus();
+  }, []);
 
-  useEffect(() => {
-    if (open) doneRef.current?.focus();
-  }, [open]);
-
-  if (!open) return null;
   const all = TRACK_LINES.every((line) => tracks.includes(line.id));
   const added = TRACK_LINES.filter((line) => tracks.includes(line.id)).reduce((n, line) => n + trackStops(line), 0);
 
   return (
-    <div
-      className="dialog-backdrop fixed inset-0 z-30 overflow-y-auto bg-ink/40 pt-[calc(0.75rem+var(--safe-top))] pr-[calc(0.75rem+var(--safe-right))] pb-[calc(0.75rem+var(--safe-bottom))] pl-[calc(0.75rem+var(--safe-left))] sm:bg-ink/30 sm:pt-[calc(1.5rem+var(--safe-top))] sm:pr-[calc(1.5rem+var(--safe-right))] sm:pb-[calc(1.5rem+var(--safe-bottom))] sm:pl-[calc(1.5rem+var(--safe-left))] sm:backdrop-blur-md"
-      onPointerDown={(event) => {
-        if (event.target === event.currentTarget) onDone();
-      }}
-    >
+    <Modal onClose={onDone}>
       <div
         role="dialog"
         aria-modal="true"
@@ -103,7 +88,7 @@ export function TracksModal({ open, tracks, prompted, onToggle, onAll, onDone }:
           </button>
         </footer>
       </div>
-    </div>
+    </Modal>
   );
 }
 

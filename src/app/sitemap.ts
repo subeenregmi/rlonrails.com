@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-import { CURRICULUM } from "@/lib/curriculum";
-import { curriculumPath } from "@/lib/curriculum-routes";
+import { CURRICULUM, curriculumPath } from "@/lib/curriculum";
 import { SITE_URL } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {

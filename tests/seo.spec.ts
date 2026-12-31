@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CURRICULUM } from "../src/lib/curriculum";
-import { curriculumPath } from "../src/lib/curriculum-routes";
+import { CURRICULUM, curriculumPath } from "../src/lib/curriculum";
 import { SITE_URL } from "../src/lib/seo";
 
 test("sitemap exposes every public topic and excludes personal progress", async ({ request }) => {
